@@ -24,6 +24,8 @@ interface SuccessModalProps {
   explorerUrl: string;
   /** Taken out of the payment, in the token paid with. */
   serviceFee?: ServiceFee | null;
+  /** What the payment was worth in the price's currency, such as "4.99 EUR". */
+  paidValue?: string;
 }
 
 export const SuccessModal: React.FC<SuccessModalProps> = ({
@@ -37,6 +39,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   toAddress,
   explorerUrl,
   serviceFee,
+  paidValue,
 }) => {
   const serviceFeeText = formatServiceFee(serviceFee);
   const linkRef = useRef<HTMLAnchorElement>(null);
@@ -46,7 +49,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
     setIsDownloading(true);
     try {
       generateReceiptPdf({
-        amount, network, tokenSymbol, txHash, fromAddress, toAddress, explorerUrl,
+        amount, network, tokenSymbol, txHash, fromAddress, toAddress, explorerUrl, paidValue,
         // The PDF's built-in font has no "≈"
         serviceFee: formatServiceFee(serviceFee, "approx.") ?? undefined,
       });
@@ -88,6 +91,9 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                 <span className={styles.detailLabel}>Amount Paid</span>
                 <span className={styles.detailValue}>
                   {clipAmount(amount)} {tokenSymbol}
+                  {paidValue && (
+                    <span className={styles.detailSubValue}> {paidValue}</span>
+                  )}
                 </span>
               </div>
               {serviceFeeText && (

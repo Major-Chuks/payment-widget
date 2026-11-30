@@ -30,6 +30,28 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import styles from "./PaymentCard.module.css";
 import { QuoteRefreshButton } from "./QuoteRefreshButton";
 
+const EXCHANGE_RATE_EXPLANATION =
+  "This quote's rate. It updates each time the quote refreshes.";
+
+/**
+ * "1 SOL ≈ 3.85 EUR" from a quote, or null when there's nothing to convert.
+ * The rate is only shown, never used for amounts, so a rounded float is fine.
+ */
+const formatExchangeRate = (
+  quote?: get_createAShortLivedExchangeRateQuoteForAPayment,
+) => {
+  const source = quote?.source_currency?.toUpperCase();
+  const target = quote?.target_currency?.toUpperCase();
+  const rate = Number(quote?.rate);
+  if (!source || !target || source === target) return null;
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  const digits =
+    rate >= 1
+      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+      : { maximumSignificantDigits: 4 };
+  return `1 ${target} ≈ ${rate.toLocaleString("en-US", digits)} ${source}`;
+};
+
 interface PaymentCardProps {
   // Who the customer is paying, for charge checkouts (POS and dynamic links)
   merchantName?: string;
@@ -178,8 +200,10 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
     }
   }, []);
 
+  const exchangeRate = formatExchangeRate(quote);
+
   const serviceFeeRow = serviceFee ? (
-    <div className={styles.serviceFeeRow}>
+    <div className={styles.quoteDetail}>
       Service fee <Tooltip text={SERVICE_FEE_EXPLANATION} /> :{" "}
       <span>{serviceFee}</span>
     </div>
@@ -313,6 +337,13 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
               {quote.target_currency?.toUpperCase()}{" "}
               {quote.route_cost && "(gas fee included)"}
             </div>
+
+            {exchangeRate && (
+              <div className={styles.quoteDetail}>
+                Exchange rate <Tooltip text={EXCHANGE_RATE_EXPLANATION} /> :{" "}
+                <span>{exchangeRate}</span>
+              </div>
+            )}
 
             {quote.route_cost && (
               <div className={styles.gasFeeRowContainer}>

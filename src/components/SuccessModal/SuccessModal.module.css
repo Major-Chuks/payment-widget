@@ -164,6 +164,11 @@
   letter-spacing: -0.16px;
 }
 
+/* A value in another currency, after the main one */
+.detailSubValue {
+  color: var(--Grey-Grey-500, #7d828d);
+}
+
 .hashValue {
   width: 100%;
   display: flex;

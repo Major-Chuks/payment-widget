@@ -8,7 +8,10 @@ export type get_createAShortLivedExchangeRateQuoteForAPayment = {
   target_currency: string;
   route_cost?: string | null;
   route_cost_usd?: string | null;
+  // The price's currency per one unit of the token paid with: "3.85" with
+  // rate_pair "EUR/SOL" means 1 SOL ≈ 3.85 EUR
   rate: string;
+  rate_pair?: string;
   // The service fee in the token the payer pays with ("0.013281"). It's taken
   // out of the payment, not added to it
   service_fee?: string | null;

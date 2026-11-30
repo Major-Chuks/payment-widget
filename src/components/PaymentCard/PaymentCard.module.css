@@ -404,8 +404,9 @@
   }
 }
 
-/* Taken out of the payment, so it's shown apart from the price */
-.serviceFeeRow {
+/* Details of the quote under the price: the exchange rate, and the service
+   fee, which is taken out of the payment, so it's shown apart from the price */
+.quoteDetail {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -417,6 +418,6 @@
   line-height: 18px;
 }
 
-.serviceFeeRow span {
+.quoteDetail span {
   color: var(--Grey-900, #0c0c0e);
 }

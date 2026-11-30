@@ -882,6 +882,14 @@ const PaymentFlow: React.FC = () => {
   const paidAmount = paidToken?.amount
     ? `${paidToken.amount} ${paidToken.symbol ?? ""}`.trim()
     : undefined;
+  // What the payment was worth in the price's currency, as the API sends the
+  // price. Left out when the payer paid in that currency anyway
+  const paidValue =
+    pd.price &&
+    priceDenomination &&
+    priceDenomination !== paidToken?.symbol?.toUpperCase()
+      ? `${pd.price} ${priceDenomination}`
+      : undefined;
 
   return (
     <div className={styles.paymentContainer}>
@@ -1022,6 +1030,7 @@ const PaymentFlow: React.FC = () => {
         toAddress={recipientAddress}
         explorerUrl={paymentStatusDetails?.explorer_url ?? ""}
         serviceFee={paymentStatusDetails}
+        paidValue={paidValue}
       />
 
       <PaymentStatusModal
