@@ -67,7 +67,20 @@ export interface Asset {
   logo: string;
 }
 
-export interface SwapOptions {
+// The service fee for paying one way, in the price's currency. It's taken out
+// of the payment: the payer doesn't pay anything extra
+export interface CheckoutServiceFee {
+  // As the API sends it ("0.05"). null when the payer enters the amount (a
+  // dashboard Deposit link, or a link where the payer sets the price): work it
+  // out from the percentage
+  service_fee?: string | null;
+  // The price's currency, such as "USD"
+  service_fee_currency?: string | null;
+  // "1.00" for 1%
+  service_fee_percentage?: string | null;
+}
+
+export interface SwapOptions extends CheckoutServiceFee {
   network_id: string;
   network: Network;
   provider: string;
@@ -79,8 +92,11 @@ export interface CryptoOption {
   slug: string;
   title: string;
   logo: string;
-  networks: Network[];
+  networks: CryptoOptionNetwork[];
 }
+
+// A network a token can be paid on directly
+export interface CryptoOptionNetwork extends Network, CheckoutServiceFee {}
 
 export interface Network {
   id: string;

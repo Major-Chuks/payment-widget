@@ -24,6 +24,8 @@ interface PaymentStatusModalProps {
     gatewayPaymentId?: string;
     txHash?: string;
     error?: string | null;
+    /** As shown ("≈ 0.013281 SOL"): known once the payment is submitted. */
+    serviceFee?: string | null;
 }
 
 const statusConfig: Record<
@@ -67,6 +69,7 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
     gatewayPaymentId,
     txHash,
     error,
+    serviceFee,
 }) => {
     if (!isOpen) return null;
 
@@ -145,6 +148,12 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
                                             {formatAddress(transactionRef)}
                                         </span>
                                     </Copiable>
+                                </div>
+                            )}
+                            {serviceFee && isProcessing && (
+                                <div className={styles.detailRow}>
+                                    <span className={styles.detailLabel}>Service fee</span>
+                                    <span className={styles.detailValue}>{serviceFee}</span>
                                 </div>
                             )}
                             {txHash && (

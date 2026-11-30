@@ -10,6 +10,7 @@ import qrcodeIcon from "@/assets/qrcode-icon.svg";
 import usdcIcon from "@/assets/tokens/usdc.svg";
 import WarningIcon from "@/assets/WarningIcon";
 import { clipAmount } from "@/utils";
+import { SERVICE_FEE_EXPLANATION } from "@/utils/serviceFee";
 import { testnetName } from "@/utils/networkMapping";
 import {
   shouldOfferWalletBrowsers,
@@ -71,6 +72,12 @@ interface PaymentCardProps {
   amountField?: React.ReactNode;
   /** Keeps Pay disabled, for example until the payer enters an amount. */
   isPayBlocked?: boolean;
+  /**
+   * The service fee as shown ("≈ 0.013281 SOL") once a network is picked, or
+   * null to hide it. It's taken out of the payment, so it's never added to
+   * the price.
+   */
+  serviceFee?: string | null;
 }
 export const PaymentCard: React.FC<PaymentCardProps> = ({
   merchantName,
@@ -105,6 +112,7 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
   onCustomerInfoChange,
   amountField,
   isPayBlocked = false,
+  serviceFee,
 }) => {
   const [showQRModal, setShowQRModal] = useState(false);
   const [currentUrl, setCurrentUrl] = useState("");
@@ -170,8 +178,12 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
     }
   }, []);
 
-  const fee = 0;
-  const totalPrice = itemPrice + fee;
+  const serviceFeeRow = serviceFee ? (
+    <div className={styles.serviceFeeRow}>
+      Service fee <Tooltip text={SERVICE_FEE_EXPLANATION} /> :{" "}
+      <span>{serviceFee}</span>
+    </div>
+  ) : null;
 
   if (!isWalletConnected) {
     return (
@@ -290,7 +302,7 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
         {/* A Deposit link's amount is in the field above */}
         {!amountField && (
           <div className={styles.totalAmount}>
-            {totalPrice.toFixed(2)}{" "}
+            {itemPrice.toFixed(2)}{" "}
             <span className={styles.currency}>{priceDenomination}</span>
           </div>
         )}
@@ -325,6 +337,7 @@ export const PaymentCard: React.FC<PaymentCardProps> = ({
             Enter an amount to see what you&apos;ll pay.
           </div>
         ) : null}
+        {serviceFeeRow}
       </div>
 
       {!isSufficientBalance && (

@@ -10,6 +10,7 @@ import { Copy } from "../Copy/Copy";
 import { clipAmount, formatAddress } from "@/utils";
 import { generateReceiptPdf } from "@/utils/generateReceiptPdf";
 import { Copiable } from "../Copiable/Copiable";
+import { formatServiceFee, ServiceFee } from "@/utils/serviceFee";
 
 interface SuccessModalProps {
   isOpen: boolean;
@@ -21,6 +22,8 @@ interface SuccessModalProps {
   fromAddress?: string;
   toAddress?: string;
   explorerUrl: string;
+  /** Taken out of the payment, in the token paid with. */
+  serviceFee?: ServiceFee | null;
 }
 
 export const SuccessModal: React.FC<SuccessModalProps> = ({
@@ -33,14 +36,20 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   fromAddress,
   toAddress,
   explorerUrl,
+  serviceFee,
 }) => {
+  const serviceFeeText = formatServiceFee(serviceFee);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownloadReceipt = async () => {
     setIsDownloading(true);
     try {
-      generateReceiptPdf({ amount, network, tokenSymbol, txHash, fromAddress, toAddress, explorerUrl });
+      generateReceiptPdf({
+        amount, network, tokenSymbol, txHash, fromAddress, toAddress, explorerUrl,
+        // The PDF's built-in font has no "≈"
+        serviceFee: formatServiceFee(serviceFee, "approx.") ?? undefined,
+      });
     } catch (err) {
       console.error("Failed to generate receipt:", err);
     } finally {
@@ -81,6 +90,12 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                   {clipAmount(amount)} {tokenSymbol}
                 </span>
               </div>
+              {serviceFeeText && (
+                <div className={styles.detailRow}>
+                  <span className={styles.detailLabel}>Service Fee</span>
+                  <span className={styles.detailValue}>{serviceFeeText}</span>
+                </div>
+              )}
               <div className={styles.detailRow}>
                 <span className={styles.detailLabel}>Network</span>
                 <span className={styles.detailValue}>{network}</span>

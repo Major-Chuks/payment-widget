@@ -16,6 +16,7 @@ import styles from "./PaymentFlow.module.css";
 
 import { get_checkPaymentStatus } from "@/api-services/types/publicPayments/get_checkPaymentStatus";
 import {
+  CheckoutServiceFee,
   get_paymentDetailsForPayer,
   SwapOptions,
 } from "@/api-services/types/publicPayments/get_paymentDetailsForPayer";
@@ -48,7 +49,8 @@ import {
   PaymentExpiredWhileSigningNotice,
 } from "../PaymentCountdown/PaymentCountdown";
 import { type ApiError } from "@/api-services/config";
-import { useDepositAmount } from "@/hooks/useDepositAmount";
+import { normalizeAmount, useDepositAmount } from "@/hooks/useDepositAmount";
+import { checkoutServiceFee, formatServiceFee } from "@/utils/serviceFee";
 import { DepositAmountField } from "../DepositAmountField/DepositAmountField";
 
 // SOL kept back for account rent when paying in SOL. It's in SOL, so it
@@ -709,6 +711,14 @@ const PaymentFlow: React.FC = () => {
     showStatusModal,
     paymentStatus,
     gatewayPaymentId: paymentStatusDetails?.gateway_payment_id,
+    // The service fee is known from submission on, before the payment confirms
+    onStatus: (result) =>
+      setPaymentStatusDetails((prev) => ({
+        ...prev,
+        service_fee: result.service_fee,
+        service_fee_currency: result.service_fee_currency,
+        service_fee_approximate: result.service_fee_approximate,
+      })),
     onSuccess: (result) => {
       // Dynamic payments are settled by this one payment. Reusable links stay
       // open for the next payer, so their status isn't frozen at "confirmed"
@@ -834,6 +844,40 @@ const PaymentFlow: React.FC = () => {
   const isNativeToken =
     selectedToken?.symbol?.toLowerCase() === nativeSymbol.toLowerCase();
 
+  // The service fee, which is taken out of the payment. It shows once the
+  // payer has picked a network: swaps have a fee per swap network, direct
+  // payments one per network of each token
+  const pickedNetwork = isConnected ? selectedNetwork : null;
+  const isSwapMode = pd.allows_token_swaps && !!pd.swap_networks?.length;
+  const networkFee: CheckoutServiceFee | undefined = !pickedNetwork
+    ? undefined
+    : isSwapMode
+      ? pd.swap_networks.find(
+          (option) => option.network.id === pickedNetwork.id,
+        )
+      : (pd.crypto_options ?? [])
+          .find((option) => option.id === selectedToken?.id)
+          ?.networks.find((network) => network.id === pickedNetwork.id);
+  // A Deposit link has no fee from the API: it's worked out as the payer types
+  const typedAmount = normalizeAmount(depositAmount.value);
+  const enteredAmount =
+    takesAmount && Number(typedAmount) > 0 ? typedAmount : null;
+  // A Deposit link's quote is for the amount the backend has, so it's out of
+  // date while the payer types a new one
+  const isQuoteForAmount =
+    !takesAmount ||
+    (pd.price !== null && enteredAmount === normalizeAmount(pd.price));
+  // Once quoted, in the token the payer pays with; until then, in the price's
+  // currency
+  const serviceFee = !pickedNetwork
+    ? null
+    : ((isQuoteForAmount ? formatServiceFee(quote) : null) ??
+      (networkFee
+        ? checkoutServiceFee(networkFee, enteredAmount, pd.price_denomination)
+        : null));
+
+  const paidServiceFee = formatServiceFee(paymentStatusDetails);
+
   const paidToken = paymentStatusDetails?.payer_token;
   const paidAmount = paidToken?.amount
     ? `${paidToken.amount} ${paidToken.symbol ?? ""}`.trim()
@@ -873,6 +917,7 @@ const PaymentFlow: React.FC = () => {
             expirationDate={expirationDate}
             identifier={identifier}
             paidAmount={paidAmount}
+            paidServiceFee={paidServiceFee}
             explorerUrl={paymentStatusDetails?.explorer_url}
             onReturnToMerchant={
               canReturnToMerchant
@@ -951,6 +996,7 @@ const PaymentFlow: React.FC = () => {
             }
             isQuoteError={isQuoteError}
             quoteError={quoteError}
+            serviceFee={serviceFee}
           />
         )}
       </div>
@@ -975,6 +1021,7 @@ const PaymentFlow: React.FC = () => {
         fromAddress={address ?? ""}
         toAddress={recipientAddress}
         explorerUrl={paymentStatusDetails?.explorer_url ?? ""}
+        serviceFee={paymentStatusDetails}
       />
 
       <PaymentStatusModal
@@ -996,6 +1043,7 @@ const PaymentFlow: React.FC = () => {
           paymentStatus === "unrecorded" ? paymentStatusDetails?.tx_hash : ""
         }
         error={paymentStatusDetails?.error ?? ""}
+        serviceFee={paidServiceFee}
       />
 
       {/* A Deposit link counts down to the Deposit's deadline from the start */}

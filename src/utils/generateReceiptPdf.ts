@@ -9,6 +9,8 @@ export interface ReceiptData {
     fromAddress?: string;
     toAddress?: string;
     explorerUrl?: string;
+    // As shown, such as "approx. 0.013281 SOL"; taken out of the amount paid
+    serviceFee?: string;
 }
 
 // ── Colors ───────────────────────────────────────────────────────────────────
@@ -56,6 +58,7 @@ export function generateReceiptPdf(data: ReceiptData): void {
         txHash,
         fromAddress,
         toAddress,
+        serviceFee,
     } = data;
 
     const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
@@ -81,6 +84,7 @@ export function generateReceiptPdf(data: ReceiptData): void {
 
     const rows = [
         { label: "Amount Paid", value: `${clipAmount(amount)} ${tokenSymbol}`, isAddress: false },
+        ...(serviceFee ? [{ label: "Service Fee", value: serviceFee, isAddress: false }] : []),
         { label: "Network", value: network, isAddress: false },
         { label: "Date & Time", value: formattedDate, isAddress: false },
         ...(fromAddress ? [{ label: "From", value: fromAddress, isAddress: true }] : []),
@@ -260,4 +264,4 @@ export function generateReceiptPdf(data: ReceiptData): void {
     }
 
     doc.save(`receipt-${Date.now()}.pdf`);
-}
+}

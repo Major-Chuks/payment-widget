@@ -13,6 +13,11 @@ export interface get_checkPaymentStatus {
     amount: string;
   };
   denomination: string;
+  // Known from submission on, in the token the payer paid with. For a direct
+  // payment it's the exact fee recorded on chain; a swap's is an estimate
+  service_fee?: string | null;
+  service_fee_currency?: string | null;
+  service_fee_approximate?: boolean;
   confirmations: number;
   error: string | null;
   confirmed_at: string;

@@ -403,3 +403,20 @@
     padding: 16px;
   }
 }
+
+/* Taken out of the payment, so it's shown apart from the price */
+.serviceFeeRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--Grey-500, #7d828d);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.serviceFeeRow span {
+  color: var(--Grey-900, #0c0c0e);
+}

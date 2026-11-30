@@ -6,6 +6,8 @@ interface UsePaymentPollingProps {
   showStatusModal: boolean;
   paymentStatus: string;
   gatewayPaymentId?: string;
+  /** Every status response, before onSuccess or onFail. */
+  onStatus?: (result: get_checkPaymentStatus) => void;
   onSuccess: (result: get_checkPaymentStatus) => void;
   onFail: (error?: string , tx_hash?: string ) => void;
 }
@@ -14,15 +16,18 @@ export const usePaymentPolling = ({
   showStatusModal,
   paymentStatus,
   gatewayPaymentId,
+  onStatus,
   onSuccess,
   onFail,
 }: UsePaymentPollingProps) => {
   // Callers pass new callbacks on every render. Keeping them out of the polling
   // effect's deps stops re-renders (e.g. the expiry countdown) restarting the timer
+  const onStatusRef = useRef(onStatus);
   const onSuccessRef = useRef(onSuccess);
   const onFailRef = useRef(onFail);
 
   useEffect(() => {
+    onStatusRef.current = onStatus;
     onSuccessRef.current = onSuccess;
     onFailRef.current = onFail;
   });
@@ -48,6 +53,7 @@ export const usePaymentPolling = ({
         const result =
           await publicPaymentsApi.get_checkPaymentStatus(gatewayPaymentId);
         if (stopped) return;
+        onStatusRef.current?.(result);
         if (result.status === "confirmed") {
           onSuccessRef.current(result);
         } else if (result.status === "failed") {

@@ -20,6 +20,8 @@ interface PaymentClosedCardProps {
   identifier?: string;
   // Only known when the payment was made on this page
   paidAmount?: string;
+  // As shown ("≈ 0.013281 SOL"), taken out of the amount paid
+  paidServiceFee?: string | null;
   explorerUrl?: string;
   /** Leave out when there's no merchant page to go back to (e.g. a POS sale). */
   onReturnToMerchant?: () => void;
@@ -94,6 +96,7 @@ export const PaymentClosedCard: React.FC<PaymentClosedCardProps> = ({
   expirationDate,
   identifier,
   paidAmount,
+  paidServiceFee,
   explorerUrl,
   onReturnToMerchant,
 }) => {
@@ -141,6 +144,13 @@ export const PaymentClosedCard: React.FC<PaymentClosedCardProps> = ({
           <div className={styles.detailRow}>
             <span className={styles.detailLabel}>Paid</span>
             <span className={styles.detailValue}>{paidAmount}</span>
+          </div>
+        )}
+
+        {reason === "paid" && paidServiceFee && (
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>Service fee</span>
+            <span className={styles.detailValue}>{paidServiceFee}</span>
           </div>
         )}
 
