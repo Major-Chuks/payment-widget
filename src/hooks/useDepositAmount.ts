@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // The payer's amount on a dashboard Deposit link, per
 // swap-configuration-frontend-changes.md ("Deposits checkout: edit amount").
 // It's entered on the payment screen and sent with PATCH, which sets the first
-// amount and changes it until the payment is prepared. Quotes need the amount
+// amount and changes it until a transaction is submitted. Quotes need the amount
 // on the backend, so it's sent once the payer stops typing, and again on Pay
 // if it changed since
 
@@ -70,7 +70,7 @@ interface UseDepositAmountOptions {
   /** The amount the backend has: the payment details' price, null before one. */
   savedAmount: string | null;
   denomination: "fiat" | "crypto" | string;
-  /** A payment is being prepared, or was: the amount can't change. */
+  /** A payment was sent: the amount can't change. */
   isLocked: boolean;
   /** The merchant deactivated or deleted the link. */
   isUnavailable: boolean;
@@ -154,8 +154,9 @@ export const useDepositAmount = ({
       (reason === "invalid_amount" ? body?.msg : undefined);
 
     if (reason === "payment_processing") {
-      // Prepared in the meantime (amount_editable was still true when the
-      // details loaded): the amount is final
+      // A transaction was submitted in the meantime, such as from another
+      // tab (amount_editable was still true when the details loaded): the
+      // amount is final
       setIsLockedByServer(true);
       callbacksRef.current.onStale();
     } else if (reason && BLOCKING_REASONS[reason]) {
@@ -240,7 +241,7 @@ export const useDepositAmount = ({
     blocked,
     isSaving: isPending,
     isDisabled,
-    /** The payment was prepared (here or before a reload): it's final. */
+    /** A payment was sent (here or before a reload): it's final. */
     isLocked: isLocked || isLockedByServer,
     maxDecimals,
     /** A valid amount is on screen (sent or about to be). */

@@ -134,7 +134,7 @@ export const publicPaymentsApi = {
   }): Promise<post_submitPaymentTxHash> =>
     apiClient.post(`/api/v1/pay/${identifier}/submit`, payload),
 
-  /** @description Set or change the amount on a dashboard Deposit link (charge_source deposit_link): the first amount while charge_status is awaiting_amount, then changes while it's pending. The Deposit's expiry stays the same. Preparing the payment (/pay) locks the amount; after that this returns 409 with reason payment_processing. The identifier is the charge token, "chg_…". */
+  /** @description Set or change the amount on a dashboard Deposit link (charge_source deposit_link): the first amount while charge_status is awaiting_amount, then changes while it's pending. The Deposit's expiry stays the same. It works until a transaction is submitted, even after /pay; after that it returns 409 with reason payment_processing. A new amount needs a new /pay: never reuse a transaction prepared for the old one. The identifier is the charge token, "chg_…". */
   patch_setTheAmountOnADepositLink: ({
     identifier,
     payload,

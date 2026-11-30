@@ -156,9 +156,11 @@ export const useExecutePayment = () => {
   const [paymentStep, setPaymentStep] = useState("");
   const [paymentSignature, setPaymentSignature] =
     useState<PaymentSignatureState>("none");
-  // The backend accepted a payment preparation on this page. It stays true:
-  // the prepared payment holds the charge's amount from then on
-  const [hasPreparedPayment, setHasPreparedPayment] = useState(false);
+  // The payer sent a payment from this page. It stays true: a Deposit link's
+  // amount is final from then on. Preparing alone doesn't lock it, so after a
+  // rejected wallet prompt the payer can change the amount and pay again,
+  // which prepares a new transaction for the new amount
+  const [hasSentPayment, setHasSentPayment] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<
     "submitted" | "pending" | "confirmed" | "failed" | "unrecorded"
@@ -244,9 +246,6 @@ export const useExecutePayment = () => {
           identifier,
           payload: commonPayload,
         });
-        // A Deposit link's amount is now locked, even if the payer rejects
-        // the wallet prompt
-        setHasPreparedPayment(true);
 
         assertSessionOpen();
         setPaymentStep("Awaiting wallet signature...");
@@ -302,6 +301,7 @@ export const useExecutePayment = () => {
         }
         sentPaymentHash = signature;
         setPaymentSignature("signed");
+        setHasSentPayment(true);
 
         setPaymentStep("Finalizing payment...");
         const submitResult = await submitPayment({
@@ -374,9 +374,6 @@ export const useExecutePayment = () => {
         identifier,
         payload: commonPayload,
       });
-      // A Deposit link's amount is now locked, even if the payer rejects the
-      // wallet prompt
-      setHasPreparedPayment(true);
 
       let finalTxHash: string = "";
 
@@ -419,6 +416,7 @@ export const useExecutePayment = () => {
           if (!isApproval) {
             sentPaymentHash = hash;
             setPaymentSignature("signed");
+            setHasSentPayment(true);
           }
 
           setPaymentStep(`Waiting for confirmation ${i + 1}...`);
@@ -466,6 +464,7 @@ export const useExecutePayment = () => {
         });
         sentPaymentHash = payHash;
         setPaymentSignature("signed");
+        setHasSentPayment(true);
 
         setPaymentStep("Waiting for payment confirmation...");
         await waitForTransactionReceipt(wagmiConfig, { hash: payHash });
@@ -506,7 +505,7 @@ export const useExecutePayment = () => {
     isPaying,
     paymentStep,
     paymentSignature,
-    hasPreparedPayment,
+    hasSentPayment,
     showStatusModal,
     paymentStatus,
     paymentStatusDetails,

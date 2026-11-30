@@ -17,8 +17,8 @@ export interface get_paymentDetailsForPayer {
   // decimals ("49.99"), crypto without trailing zeros
   price: string | null;
   // Dashboard Deposit checkouts only: whether the payer can still set or
-  // change the amount. false once a payment has been prepared, even if the
-  // payer cancelled the wallet prompt
+  // change the amount. false once a transaction has been submitted; preparing
+  // a payment (/pay) doesn't lock it
   amount_editable?: boolean;
   // "active" or "inactive". An inactive Deposit's link still loads but can't
   // be paid; a deleted one returns 404
