@@ -76,12 +76,16 @@ export const SUPPORTED_CHAINS = {
  * Sandbox runs on test networks. Its API names networks like mainnet ("base",
  * "ethereum", "polygon") but gives test-network token addresses, so the
  * checkout picks the test network itself. A checkout counts as sandbox when
- * its API address or its own domain contains "sandbox".
+ * its API address or its own domain contains "sandbox", or when it is served
+ * from one of the sandbox domains below.
  */
+const SANDBOX_HOSTNAMES = ["partner-payment.vercel.app"];
+
 export const IS_TESTNET =
   /sandbox/i.test(process.env.NEXT_PUBLIC_API_BASE_URL ?? "") ||
   (typeof window !== "undefined" &&
-    /sandbox/i.test(window.location.hostname));
+    (/sandbox/i.test(window.location.hostname) ||
+      SANDBOX_HOSTNAMES.includes(window.location.hostname.toLowerCase())));
 
 /** The test network used in place of each mainnet on sandbox. */
 export const TESTNET_FOR: Record<string, AppKitNetwork> = {
