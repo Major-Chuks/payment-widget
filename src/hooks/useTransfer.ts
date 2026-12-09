@@ -2,7 +2,6 @@ import { useAppKitNetwork } from "@reown/appkit/react";
 import { useSPLTransfer } from "./useSPLTransfer";
 import { useEVMTransfer } from "./useEVMTransfer";
 import type { TokenConfig } from "@/constants/tokens";
-import { SUPPORTED_CHAINS, getNativeCurrencyByChainId } from "@/config";
 
 export type ChainType = "solana" | "evm";
 
@@ -10,6 +9,7 @@ export interface NormalizedTransfer {
   address: string | undefined;
   isConnected: boolean;
   nativeBalance: number | null;
+  /** The connected network's native currency, such as ETH, POL or SOL; empty while no network is known. */
   nativeSymbol: string;
   tokenBalances: {
     symbol: string;
@@ -19,19 +19,8 @@ export interface NormalizedTransfer {
     logoUrl?: string;
   }[];
   supportedTokens: TokenConfig[];
-  loading: boolean;
-  error: string | null;
   chain: ChainType;
   fetchBalances: () => Promise<void>;
-  sendNative: (
-    to: string,
-    amount: number,
-  ) => Promise<{ signature: string; explorerUrl: string }>;
-  sendToken: (
-    token: TokenConfig,
-    to: string,
-    amount: number,
-  ) => Promise<{ signature: string; explorerUrl: string }>;
 }
 
 export interface UseTransferParams {
@@ -39,11 +28,13 @@ export interface UseTransferParams {
   evmTokens?: TokenConfig[];
 }
 
+/** The payer's balances on the connected network. Payments are sent by useExecutePayment. */
 export function useTransfer({
   solanaTokens = [],
   evmTokens = [],
 }: UseTransferParams = {}): NormalizedTransfer {
   const { caipNetwork } = useAppKitNetwork();
+  const nativeSymbol = caipNetwork?.nativeCurrency?.symbol ?? "";
 
   // Hooks are unconditionally called with the dynamic token arrays
   const solana = useSPLTransfer(solanaTokens);
@@ -52,13 +43,11 @@ export function useTransfer({
   const isSolana = caipNetwork?.caipNetworkId?.startsWith("solana:");
 
   if (isSolana) {
-    const solanaNativeSymbol =
-      SUPPORTED_CHAINS.solana[0]?.nativeCurrency ?? "SOL";
     return {
       address: solana.address,
       isConnected: solana.isConnected,
       nativeBalance: solana.solBalance,
-      nativeSymbol: solanaNativeSymbol,
+      nativeSymbol,
       tokenBalances: solana.tokenBalances.map((t) => ({
         symbol: t.symbol,
         contractAddress: t.mint,
@@ -66,44 +55,19 @@ export function useTransfer({
         logoUrl: t.logoUrl,
       })),
       supportedTokens: solanaTokens,
-      loading: solana.loading,
-      error: solana.error,
       chain: "solana",
       fetchBalances: solana.fetchBalances,
-      sendNative: solana.sendSOL,
-      sendToken: solana.sendToken,
     };
   }
-
-  const evmChainId = (() => {
-    if (typeof caipNetwork?.id === "number") return caipNetwork.id;
-    const caipId = caipNetwork?.caipNetworkId;
-    if (caipId?.startsWith("eip155:")) {
-      const parsed = parseInt(caipId.split(":")[1], 10);
-      return isNaN(parsed) ? undefined : parsed;
-    }
-    return undefined;
-  })();
-
-  const evmNativeSymbol =
-    (evmChainId !== undefined
-      ? getNativeCurrencyByChainId(evmChainId)
-      : undefined) ??
-    caipNetwork?.nativeCurrency?.symbol ??
-    "ETH";
 
   return {
     address: evm.address,
     isConnected: evm.isConnected,
     nativeBalance: evm.nativeBalance,
-    nativeSymbol: evmNativeSymbol,
+    nativeSymbol,
     tokenBalances: evm.tokenBalances,
     supportedTokens: evmTokens,
-    loading: evm.loading,
-    error: evm.error,
     chain: "evm",
     fetchBalances: evm.fetchBalances,
-    sendNative: evm.sendNative,
-    sendToken: evm.sendToken,
   };
 }

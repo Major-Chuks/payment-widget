@@ -20,6 +20,17 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Settings
+
+Set these in `.env.local` for local work, and in each Vercel project. They are read at build time, so redeploy after changing one.
+
+| Setting | What it is |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | The backend's address, without `/api/v1`. |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | The WalletConnect (Reown) project id. Required. |
+| `NEXT_PUBLIC_TEST_NETWORKS` | `true` on a sandbox deployment, so payments use test networks (Base Sepolia, Polygon Amoy, Ethereum Sepolia). Leave it unset on production. A deployment whose backend address or own domain contains "sandbox" also uses test networks. |
+| `NEXT_PUBLIC_WEBSOCKET_HOST`, `NEXT_PUBLIC_WEBSOCKET_ID` | Optional. Live status updates for charges; set both to turn them on. |
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

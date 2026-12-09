@@ -21,7 +21,6 @@ export interface NetworkConfig {
   slug: string;
   aliases?: string[];
   appKitNetwork: AppKitNetwork;
-  nativeCurrency: string;
 }
 
 export const SUPPORTED_CHAINS = {
@@ -29,36 +28,30 @@ export const SUPPORTED_CHAINS = {
     {
       slug: "base",
       appKitNetwork: base,
-      nativeCurrency: "ETH",
     },
     {
       slug: "base-sepolia",
       appKitNetwork: baseSepolia,
-      nativeCurrency: "ETH",
     },
     {
       slug: "pol",
       aliases: ["polygon"],
       appKitNetwork: polygon,
-      nativeCurrency: "POL",
     },
     {
       slug: "polygon-amoy",
       aliases: ["amoy", "pol-amoy"],
       appKitNetwork: polygonAmoy,
-      nativeCurrency: "POL",
     },
     {
       slug: "eth",
       aliases: ["ethereum", "mainnet"],
       appKitNetwork: mainnet,
-      nativeCurrency: "ETH",
     },
     {
       slug: "eth-sepolia",
       aliases: ["sepolia", "ethereum-sepolia"],
       appKitNetwork: sepolia,
-      nativeCurrency: "ETH",
     },
   ] as NetworkConfig[],
 
@@ -67,7 +60,6 @@ export const SUPPORTED_CHAINS = {
       slug: "solana",
       aliases: ["solana-devnet"],
       appKitNetwork: solanaDevnet,
-      nativeCurrency: "SOL",
     },
   ] as NetworkConfig[],
 };
@@ -75,17 +67,14 @@ export const SUPPORTED_CHAINS = {
 /**
  * Sandbox runs on test networks. Its API names networks like mainnet ("base",
  * "ethereum", "polygon") but gives test-network token addresses, so the
- * checkout picks the test network itself. A checkout counts as sandbox when
- * its API address or its own domain contains "sandbox", or when it is served
- * from one of the sandbox domains below.
+ * checkout picks the test network itself. A deployment is sandbox when it sets
+ * NEXT_PUBLIC_TEST_NETWORKS=true, or when its API address or its own domain
+ * contains "sandbox".
  */
-const SANDBOX_HOSTNAMES = ["partner-payment.vercel.app"];
-
 export const IS_TESTNET =
+  process.env.NEXT_PUBLIC_TEST_NETWORKS === "true" ||
   /sandbox/i.test(process.env.NEXT_PUBLIC_API_BASE_URL ?? "") ||
-  (typeof window !== "undefined" &&
-    (/sandbox/i.test(window.location.hostname) ||
-      SANDBOX_HOSTNAMES.includes(window.location.hostname.toLowerCase())));
+  (typeof window !== "undefined" && /sandbox/i.test(window.location.hostname));
 
 /** The test network used in place of each mainnet on sandbox. */
 export const TESTNET_FOR: Record<string, AppKitNetwork> = {
@@ -115,13 +104,6 @@ export const solanaNetworkSlugs = SUPPORTED_CHAINS.solana.flatMap((n) => [
   n.slug,
   ...(n.aliases ?? []),
 ]);
-
-export function getNativeCurrencyByChainId(
-  chainId: number,
-): string | undefined {
-  return SUPPORTED_CHAINS.evm.find((c) => c.appKitNetwork.id === chainId)
-    ?.nativeCurrency;
-}
 
 export const wagmiAdapter = new WagmiAdapter({
   ssr: true,

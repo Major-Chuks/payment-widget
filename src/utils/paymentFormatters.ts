@@ -1,6 +1,7 @@
 import { PreparePaymentTransactionPayload } from "@/api-services/definitions/publicPayments";
 import { CryptoOption } from "@/api-services/types/publicPayments/get_paymentDetailsForPayer";
 import { evmNetworkSlugs, solanaNetworkSlugs } from "@/config";
+import type { TokenConfig } from "@/constants/tokens";
 
 export const formatCustomerData = (
   requiresCustomerInfo: boolean | undefined,
@@ -51,15 +52,6 @@ export const decodeBase64Tx = (base64Tx: string): Uint8Array => {
   }
 };
 
-export interface TokenConfig {
-  symbol: string;
-  decimals: number;
-  logoUrl?: string;
-  chain: "solana" | "evm";
-  mint?: string; // Solana
-  address?: string; // EVM
-}
-
 export const formatBackendTokens = (
   cryptoOptions: (CryptoOption & { decimals?: number })[],
 ) => {
@@ -69,10 +61,8 @@ export const formatBackendTokens = (
   cryptoOptions.forEach((token) => {
     const symbol = token.slug.toUpperCase();
     const logoUrl = token.logo;
-
-    const isStablecoin = ["USDC", "USDT"].includes(symbol);
-    const evmDecimals = token.decimals ?? (isStablecoin ? 6 : 18);
-    const solDecimals = token.decimals ?? (isStablecoin ? 6 : 9);
+    // Only the backend's decimals; when it sends none, the balance hooks read them on-chain.
+    const decimals = typeof token.decimals === "number" ? token.decimals : undefined;
 
     token.networks.forEach((network) => {
       if (!network.token_address) return;
@@ -83,7 +73,7 @@ export const formatBackendTokens = (
           chain: "solana",
           symbol,
           mint: network.token_address,
-          decimals: solDecimals,
+          decimals,
           logoUrl,
         });
       } else if (evmNetworkSlugs.some((s) => s.toLowerCase() === netSlug)) {
@@ -91,7 +81,7 @@ export const formatBackendTokens = (
           chain: "evm",
           symbol,
           address: network.token_address,
-          decimals: evmDecimals,
+          decimals,
           logoUrl,
         });
       }

@@ -1,28 +1,8 @@
-import { useCallback, useState } from "react";
-import { useAppKitAccount, useAppKitNetwork } from "@reown/appkit/react";
-import {
-    useSendTransaction,
-    useWriteContract,
-    useReadContracts,
-    useBalance,
-} from "wagmi";
-import { parseEther, parseUnits, formatUnits, erc20Abi } from "viem";
+import { useCallback } from "react";
+import { useAppKitAccount } from "@reown/appkit/react";
+import { useReadContracts, useBalance } from "wagmi";
+import { formatUnits, erc20Abi } from "viem";
 import type { TokenConfig } from "@/constants/tokens";
-
-const EXPLORER: Record<number, string> = {
-    1: "https://etherscan.io/tx",
-    11155111: "https://sepolia.etherscan.io/tx",
-    137: "https://polygonscan.com/tx",
-    8453: "https://basescan.org/tx",
-    80002: "https://amoy.polygonscan.com/tx",
-    84532: "https://sepolia.basescan.org/tx",
-    42161: "https://arbiscan.io/tx",
-};
-
-function getExplorerUrl(chainId: number | undefined, hash: string) {
-    const base = (chainId && EXPLORER[chainId]) ?? "https://etherscan.io/tx";
-    return `${base}/${hash}`;
-}
 
 export interface TokenBalance {
     symbol: string;
@@ -32,117 +12,63 @@ export interface TokenBalance {
     logoUrl?: string;
 }
 
-export interface TransferResult {
-    signature: string;
-    explorerUrl: string;
-}
-
+/** The payer's native and token balances on the connected EVM network. Payments are sent by useExecutePayment. */
 export function useEVMTransfer(tokens: TokenConfig[]) {
     const { address, isConnected } = useAppKitAccount();
-    const { caipNetwork } = useAppKitNetwork();
-    const chainId = caipNetwork?.id as number | undefined;
 
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const { data: ethBalanceData, refetch: refetchEth } = useBalance({
+    const { data: nativeBalanceData, refetch: refetchNative } = useBalance({
         address: address as `0x${string}`,
         query: { enabled: !!address },
     });
 
-    // Reactive: Wagmi automatically fetches when the `contracts` array changes
+    // Each token's balance and its decimals, both read from the token contract.
+    // Wagmi fetches again when the `contracts` array changes.
     const { data: erc20Data, refetch: refetchTokens } = useReadContracts({
-        contracts: tokens.map((token) => ({
-            address: token.address as `0x${string}`,
-            abi: erc20Abi,
-            functionName: "balanceOf" as const,
-            args: [address as `0x${string}`],
-        })),
+        contracts: tokens.flatMap((token) => [
+            {
+                address: token.address as `0x${string}`,
+                abi: erc20Abi,
+                functionName: "balanceOf" as const,
+                args: [address as `0x${string}`],
+            },
+            {
+                address: token.address as `0x${string}`,
+                abi: erc20Abi,
+                functionName: "decimals" as const,
+            },
+        ]),
         query: { enabled: !!address && tokens.length > 0 },
     });
 
-    const { sendTransactionAsync } = useSendTransaction();
-    const { writeContractAsync } = useWriteContract();
-
     const fetchBalances = useCallback(async () => {
-        await Promise.all([refetchEth(), refetchTokens()]);
-    }, [refetchEth, refetchTokens]);
+        await Promise.all([refetchNative(), refetchTokens()]);
+    }, [refetchNative, refetchTokens]);
 
-    const nativeBalance = ethBalanceData
-        ? parseFloat(formatUnits(ethBalanceData.value, 18))
+    const nativeBalance = nativeBalanceData
+        ? parseFloat(formatUnits(nativeBalanceData.value, nativeBalanceData.decimals))
         : null;
 
-    const tokenBalances: TokenBalance[] = tokens.map((token, i) => ({
-        symbol: token.symbol,
-        contractAddress: token.address!,
-        balance:
-            erc20Data?.[i]?.result != null
-                ? parseFloat(formatUnits(erc20Data[i].result as bigint, token.decimals))
-                : null,
-        logoUrl: token.logoUrl,
-    }));
-
-    // ... (sendNative and sendToken remain exactly the same) ...
-    const sendNative = useCallback(
-        async (to: string, amount: number): Promise<TransferResult> => {
-            if (!isConnected) throw new Error("Wallet not connected");
-            setLoading(true);
-            setError(null);
-            try {
-                const hash = await sendTransactionAsync({
-                    to: to as `0x${string}`,
-                    value: parseEther(amount.toString()),
-                });
-                await fetchBalances();
-                return { signature: hash, explorerUrl: getExplorerUrl(chainId, hash) };
-            } catch (e: any) {
-                const msg = e?.shortMessage ?? e?.message ?? "Transaction failed";
-                setError(msg);
-                throw new Error(msg);
-            } finally {
-                setLoading(false);
-            }
-        },
-        [isConnected, sendTransactionAsync, fetchBalances, chainId]
-    );
-
-    const sendToken = useCallback(
-        async (token: TokenConfig, to: string, amount: number): Promise<TransferResult> => {
-            if (!isConnected || !token.address) throw new Error("Wallet not connected");
-            setLoading(true);
-            setError(null);
-            try {
-                const hash = await writeContractAsync({
-                    address: token.address as `0x${string}`,
-                    abi: erc20Abi,
-                    functionName: "transfer",
-                    args: [
-                        to as `0x${string}`,
-                        parseUnits(amount.toString(), token.decimals),
-                    ],
-                });
-                await fetchBalances();
-                return { signature: hash, explorerUrl: getExplorerUrl(chainId, hash) };
-            } catch (e: any) {
-                const msg = e?.shortMessage ?? e?.message ?? "Transaction failed";
-                setError(msg);
-                throw new Error(msg);
-            } finally {
-                setLoading(false);
-            }
-        },
-        [isConnected, writeContractAsync, fetchBalances, chainId]
-    );
+    const tokenBalances: TokenBalance[] = tokens.map((token, i) => {
+        const raw = erc20Data?.[i * 2]?.result;
+        const onChainDecimals = erc20Data?.[i * 2 + 1]?.result;
+        // The backend's decimals when it sends them, else the token contract's
+        const decimals = token.decimals ?? (typeof onChainDecimals === "number" ? onChainDecimals : undefined);
+        return {
+            symbol: token.symbol,
+            contractAddress: token.address!,
+            balance:
+                typeof raw === "bigint" && decimals !== undefined
+                    ? parseFloat(formatUnits(raw, decimals))
+                    : null,
+            logoUrl: token.logoUrl,
+        };
+    });
 
     return {
         address,
         isConnected,
         nativeBalance,
         tokenBalances,
-        loading,
-        error,
         fetchBalances,
-        sendNative,
-        sendToken,
     };
 }
